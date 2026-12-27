@@ -1,0 +1,1 @@
+ALTER TABLE "app_settings" ADD COLUMN "hero_slides" jsonb DEFAULT '[]'::jsonb NOT NULL;

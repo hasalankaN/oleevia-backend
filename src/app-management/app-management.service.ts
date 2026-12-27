@@ -1,14 +1,19 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { asc, eq } from 'drizzle-orm';
 import * as schema from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { CreateBankAccountDto, UpdateBankAccountDto } from './dto/bank-account.dto';
+import { FilesService } from '../files/files.service';
+import type { HeroSlide } from '../database/schema';
 
 @Injectable()
 export class AppManagementService {
-  constructor(@Inject(DATABASE_CONNECTION) private readonly db: NodePgDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DATABASE_CONNECTION) private readonly db: NodePgDatabase<typeof schema>,
+    private readonly files: FilesService,
+  ) {}
 
   /** Singleton row; created on first access if the seed was not run. */
   async getSettings(): Promise<schema.AppSettings> {
@@ -18,7 +23,8 @@ export class AppManagementService {
     return (await this.db.query.appSettings.findFirst({ where: eq(schema.appSettings.id, 'default') }))!;
   }
 
-  toSettingsDto(s: schema.AppSettings) {
+  async toSettingsDto(s: schema.AppSettings, activeSlidesOnly = false) {
+    const slides = activeSlidesOnly ? s.heroSlides.filter((slide) => slide.active) : s.heroSlides;
     return {
       christmasThemeEnabled: s.christmasThemeEnabled,
       snowIntensity: s.snowIntensity,
@@ -28,6 +34,14 @@ export class AppManagementService {
       defaultCurrency: s.defaultCurrency,
       exchangeRateLKR: s.exchangeRateLKR,
       shippingThresholdUSD: Number(s.shippingThresholdUSD),
+      heroSlides: await Promise.all(
+        [...slides]
+          .sort((a, b) => a.order - b.order)
+          .map(async (slide): Promise<HeroSlide> => ({
+            ...slide,
+            image: (await this.files.refreshUrl(slide.image)) ?? slide.image,
+          })),
+      ),
       updatedAt: s.updatedAt,
     };
   }
@@ -52,10 +66,13 @@ export class AppManagementService {
       this.getSettings(),
       this.db.select().from(schema.bankAccounts).where(eq(schema.bankAccounts.active, true)).orderBy(asc(schema.bankAccounts.createdAt)),
     ]);
-    return { ...this.toSettingsDto(settings), bankAccounts: banks.map((b) => this.toBankAccountDto(b)) };
+    return { ...(await this.toSettingsDto(settings, true)), bankAccounts: banks.map((b) => this.toBankAccountDto(b)) };
   }
 
   async updateSettings(dto: UpdateSettingsDto) {
+    if (dto.heroSlides?.some((slide) => !this.files.isOwnedUrl(slide.image))) {
+      throw new BadRequestException('Hero slide images must be owned file URLs');
+    }
     await this.getSettings();
     const set: Partial<schema.AppSettings> = { updatedAt: new Date() };
     if (dto.christmasThemeEnabled !== undefined) set.christmasThemeEnabled = dto.christmasThemeEnabled;
@@ -66,9 +83,10 @@ export class AppManagementService {
     if (dto.defaultCurrency !== undefined) set.defaultCurrency = dto.defaultCurrency;
     if (dto.exchangeRateLKR !== undefined) set.exchangeRateLKR = dto.exchangeRateLKR;
     if (dto.shippingThresholdUSD !== undefined) set.shippingThresholdUSD = dto.shippingThresholdUSD.toFixed(2);
+    if (dto.heroSlides !== undefined) set.heroSlides = dto.heroSlides;
 
     const [updated] = await this.db.update(schema.appSettings).set(set).where(eq(schema.appSettings.id, 'default')).returning();
-    return { appSettings: this.toSettingsDto(updated) };
+    return { appSettings: await this.toSettingsDto(updated) };
   }
 
   /* ---------------- bank accounts ---------------- */

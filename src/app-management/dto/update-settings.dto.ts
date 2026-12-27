@@ -1,7 +1,29 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, ValidateNested } from 'class-validator';
 import { CURRENCY_CODES, PAYMENT_METHODS, SNOW_INTENSITIES } from '../../database/schema';
 import type { CurrencyCode, PaymentMethod, SnowIntensity } from '../../database/schema';
+
+export class HeroSlideDto {
+  @ApiProperty() @IsString()
+  id: string;
+
+  @ApiProperty() @IsString()
+  image: string;
+
+  @ApiProperty({ maxLength: 200 }) @IsString() @MaxLength(200)
+  alt: string;
+
+  @ApiProperty({ required: false, maxLength: 300 })
+  @IsOptional() @IsString() @Matches(/^\/(?!\/)/) @MaxLength(300)
+  link?: string;
+
+  @ApiProperty() @IsBoolean()
+  active: boolean;
+
+  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0)
+  order: number;
+}
 
 export class UpdateSettingsDto {
   @ApiProperty({ required: false }) @IsOptional() @IsBoolean()
@@ -29,4 +51,9 @@ export class UpdateSettingsDto {
 
   @ApiProperty({ required: false }) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0)
   shippingThresholdUSD?: number;
+
+  @ApiProperty({ required: false, type: [HeroSlideDto] })
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @ArrayUnique((slide: HeroSlideDto) => slide.id)
+  @ValidateNested({ each: true }) @Type(() => HeroSlideDto)
+  heroSlides?: HeroSlideDto[];
 }

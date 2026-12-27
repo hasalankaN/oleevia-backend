@@ -222,6 +222,15 @@ export const orderTimeline = pgTable(
 /* ------------------------------------------------------------------ */
 /* App management                                                     */
 /* ------------------------------------------------------------------ */
+export interface HeroSlide {
+  id: string;
+  image: string;
+  alt: string;
+  link?: string;
+  active: boolean;
+  order: number;
+}
+
 export const appSettings = pgTable('app_settings', {
   /** singleton row: "default" */
   id: varchar('id', { length: 20 }).primaryKey().default('default'),
@@ -233,6 +242,7 @@ export const appSettings = pgTable('app_settings', {
     .$type<PaymentMethod[]>()
     .notNull()
     .default(['Cash on Delivery', 'Online Bank Transfer', 'Card']),
+  heroSlides: jsonb('hero_slides').$type<HeroSlide[]>().notNull().default([]),
   defaultCurrency: currencyCodeEnum('default_currency').notNull().default('USD'),
   exchangeRateLKR: integer('exchange_rate_lkr').notNull().default(300),
   shippingThresholdUSD: numeric('shipping_threshold_usd', { precision: 10, scale: 2 })

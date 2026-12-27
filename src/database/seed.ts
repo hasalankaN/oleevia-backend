@@ -30,7 +30,18 @@ async function main() {
 
   const existing = await db.query.adminUsers.findFirst({ where: eq(schema.adminUsers.email, email) });
   if (existing) {
-    console.log(`Admin ${email} already exists - skipping`);
+    await db
+      .update(schema.adminUsers)
+      .set({
+        name: process.env.ADMIN_SEED_NAME || existing.name,
+        passwordHash: await bcrypt.hash(password, 10),
+        role: 'Admin',
+        privileges: [...ADMIN_PRIVILEGES],
+        status: 'active',
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.adminUsers.id, existing.id));
+    console.log(`Updated admin ${email}`);
   } else {
     await db.insert(schema.adminUsers).values({
       name: process.env.ADMIN_SEED_NAME || 'Oleeviya Admin',

@@ -18,7 +18,7 @@ export class AppManagementController {
   @Get('settings')
   @ApiOperation({ summary: 'Get settings (admin view)' })
   async getSettings() {
-    return { appSettings: this.service.toSettingsDto(await this.service.getSettings()) };
+    return { appSettings: await this.service.toSettingsDto(await this.service.getSettings()) };
   }
 
   @Patch('settings')
