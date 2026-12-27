@@ -243,7 +243,7 @@ export const appSettings = pgTable('app_settings', {
     .notNull()
     .default(['Cash on Delivery', 'Online Bank Transfer', 'Card']),
   heroSlides: jsonb('hero_slides').$type<HeroSlide[]>().notNull().default([]),
-  defaultCurrency: currencyCodeEnum('default_currency').notNull().default('USD'),
+  defaultCurrency: currencyCodeEnum('default_currency').notNull().default('LKR'),
   exchangeRateLKR: integer('exchange_rate_lkr').notNull().default(300),
   shippingThresholdUSD: numeric('shipping_threshold_usd', { precision: 10, scale: 2 })
     .notNull()

@@ -15,6 +15,13 @@
       "when": 1798359204593,
       "tag": "0001_woozy_franklin_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798365911160,
+      "tag": "0002_condemned_nekra",
+      "breakpoints": true
     }
   ]
 }
